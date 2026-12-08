@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FuHx Settings Editor</title>
+<style>
+*{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;padding:16px}
+h1{font-size:20px;margin:0 0 4px} p.sub{color:#94a3b8;margin:0 0 16px;font-size:13px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#94a3b8;margin:12px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:15px}
+input[type=checkbox]{width:auto;transform:scale(1.4)}
+.row{display:flex;gap:10px;align-items:center} .row label{margin:0;color:#e2e8f0}
+button{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
+.primary{background:#22c55e;color:#052e16} .ghost{background:#334155;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+#err{color:#f87171;white-space:pre-wrap;font-size:13px;margin-top:10px}
+#ok{color:#4ade80;white-space:pre-wrap;font-size:13px;margin-top:10px}
+small{color:#94a3b8} .def{color:#facc15;font-size:12px}
+</style>
+</head>
+<body>
+<h1>FuHx Settings Editor</h1>
+<p class="sub">শুধু সেটিংস বদলায় — বট চালায় না, অ্যাকাউন্ট বানায় না, Railway-তে যায় না। বাকি সব লাইন আগের মতো থাকে।</p>
+
+<div class="card">
+<label>১. main.py ফাইল বেছে নাও</label>
+<input type="file" id="file" accept=".py,text/plain">
+<div id="filestatus"><small>এখনো ফাইল দেওয়া হয়নি — ডিফল্ট মান দেখাচ্ছি।</small></div>
+<button class="ghost" id="resetBtn" type="button">ডিফল্টে ফেরাও</button>
+</div>
+
+<div class="card">
+<label>Region <span class="def">ডিফল্ট: BD</span></label>
+<select id="region"></select>
+<label>Clan / Guild ID <span class="def">ডিফল্ট: 3107960126</span></label>
+<input id="clan_id" inputmode="numeric" value="3107960126">
+<label>Bio <span class="def">ডিফল্ট: [B][C][00FF00]YT, TT &amp; TG: @fsFuHx</span></label>
+<input id="bio" value="[B][C][00FF00]YT, TT &amp; TG: @fsFuHx">
+<label>Emote ID <span class="def">ডিফল্ট: 909000001</span></label>
+<input id="emote_id" inputmode="numeric" value="909000001">
+<label>Head Pic ID <span class="def">ডিফল্ট: 902000119</span></label>
+<input id="head_pic_id" inputmode="numeric" value="902000119">
+<label>GEN_COUNT (কয়টা অ্যাকাউন্ট বানাবে — ফাইলের সেটিং) <span class="def">ডিফল্ট: 4</span></label>
+<input id="gen_count" inputmode="numeric" value="4">
+<label>GEN_THREADS <span class="def">ডিফল্ট: 2</span></label>
+<input id="gen_threads" inputmode="numeric" value="2">
+<label>Name prefix <span class="def">ডিফল্ট: FuHx_</span></label>
+<input id="name_prefix" value="FuHx_">
+<label>Password prefix <span class="def">ডিফল্ট: FuHx_</span></label>
+<input id="password_prefix" value="FuHx_">
+<div class="row" style="margin-top:14px"><input type="checkbox" id="accept_all_invite" checked><label for="accept_all_invite">accept_all_team_invite</label></div>
+<div class="row" style="margin-top:10px"><input type="checkbox" id="auto_accept_friend" checked><label for="auto_accept_friend">auto_accept_friend</label></div>
+<button class="primary" id="dlBtn">Download main.py</button>
+<button class="ghost" id="dlJsonBtn" type="button">Download settings.json</button>
+<div id="err"></div><div id="ok"></div>
+</div>
+
+<script>
+const REGIONS=["BD","IND","ME","ID","VN","TH","PK","TW","RU","SAC","BR","NA","SG","US"];
+const NAMES={BD:"Bangladesh",IND:"India",ME:"Middle East",ID:"Indonesia",VN:"Vietnam",TH:"Thailand",PK:"Pakistan",TW:"Taiwan",RU:"Russia",SAC:"South America",BR:"Brazil",NA:"North America",SG:"Singapore",US:"United States"};
+const DEFAULTS={region:"BD",clan_id:"3107960126",bio:"[B][C][00FF00]YT, TT & TG: @fsFuHx",emote_id:"909000001",head_pic_id:"902000119",gen_count:"4",gen_threads:"2",name_prefix:"FuHx_",password_prefix:"FuHx_",accept_all_invite:true,auto_accept_friend:true};
+const sel=document.getElementById('region');
+REGIONS.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=NAMES[c]+" ("+c+")";sel.appendChild(o);});
+sel.value="BD";
+let originalText=null, originalName="main.py";
+const $=id=>document.getElementById(id);
+function setForm(v){ sel.value=v.region; $('clan_id').value=v.clan_id; $('bio').value=v.bio; $('emote_id').value=v.emote_id; $('head_pic_id').value=v.head_pic_id; $('gen_count').value=v.gen_count; $('gen_threads').value=v.gen_threads; $('name_prefix').value=v.name_prefix; $('password_prefix').value=v.password_prefix; $('accept_all_invite').checked=!!v.accept_all_invite; $('auto_accept_friend').checked=!!v.auto_accept_friend; }
+$('resetBtn').onclick=()=>{ setForm(DEFAULTS); $('err').textContent=''; $('ok').textContent='ডিফল্টে ফেরানো হয়েছে।'; };
+$('file').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  originalName=f.name||"main.py";
+  originalText=await f.text();
+  const get=(re)=>{const m=originalText.match(re); return m?m[1]:null;};
+  const v={...DEFAULTS};
+  const b=get(/^bio_text = "(.*)"/m); if(b!==null) v.bio=b;
+  const em=get(/^default_emote_id = (\d+)/m); if(em) v.emote_id=em;
+  const cl=get(/^target_clan_id = (\d+)/m); if(cl) v.clan_id=cl;
+  const rg=get(/os\.environ\.get\("FF_BOT_REGION", "([A-Z]+)"\)/); if(rg) v.region=rg;
+  const gc=get(/^GEN_COUNT\s+= (\d+)/m); if(gc) v.gen_count=gc;
+  const gt=get(/^GEN_THREADS = (\d+)/m); if(gt) v.gen_threads=gt;
+  const s=originalText.indexOf("async def choose_head_pic");
+  const e2=originalText.indexOf("async def select_preset_loadout", s);
+  if(s>=0){ const seg=originalText.slice(s, e2>0?e2:undefined); const hm=seg.match(/1: (\d+)/); if(hm) v.head_pic_id=hm[1]; }
+  const nm=originalText.match(/def generate_name\(\):[\s\S]*?return "([^"]+)"/); if(nm) v.name_prefix=nm[1];
+  const pw=originalText.match(/def generate_password\(\): return f"([^"]+)\{/); if(pw) v.password_prefix=pw[1];
+  const ai=originalText.match(/^accept_all_team_invite = (\w+)/m); if(ai) v.accept_all_invite=(ai[1]==="True");
+  const af=originalText.match(/^auto_accept_friend = (\w+)/m); if(af) v.auto_accept_friend=(af[1]==="True");
+  setForm(v);
+  $('filestatus').innerHTML='<small>ফাইল পড়া হয়েছে: '+originalName+' ('+originalText.split("\n").length+' লাইন) — বর্তমান মান ফর্মে বসানো হয়েছে।</small>';
+  $('ok').textContent='ফাইল থেকে বর্তমান সেটিংস পড়া হয়েছে।';
+});
+function validate(){
+  const errs=[];
+  const v={region:sel.value, clan_id:$('clan_id').value.trim(), bio:$('bio').value, emote_id:$('emote_id').value.trim(), head_pic_id:$('head_pic_id').value.trim(), gen_count:$('gen_count').value.trim(), gen_threads:$('gen_threads').value.trim(), name_prefix:$('name_prefix').value, password_prefix:$('password_prefix').value, accept_all_invite:$('accept_all_invite').checked, auto_accept_friend:$('auto_accept_friend').checked};
+  if(!REGIONS.includes(v.region)) errs.push("Region ঠিক না।");
+  if(!/^\d+$/.test(v.clan_id)) errs.push("Clan ID শুধু সংখ্যা হবে।");
+  if(!/^\d+$/.test(v.emote_id)) errs.push("Emote ID শুধু সংখ্যা হবে।");
+  if(!/^\d+$/.test(v.head_pic_id)) errs.push("Head Pic ID শুধু সংখ্যা হবে।");
+  if(v.bio.includes("\n")||v.bio.includes("\r")) errs.push("Bio এক লাইনে হবে।");
+  if(v.bio.length>120) errs.push("Bio সর্বোচ্চ ১২০ অক্ষর।");
+  if(v.bio.includes('"')) errs.push('Bio-তে " দেওয়া যাবে না।');
+  if(v.bio.includes('\\')) errs.push('Bio-তে \\ দেওয়া যাবে না।');
+  const gc=parseInt(v.gen_count,10); if(isNaN(gc)||gc<1||gc>10) errs.push("GEN_COUNT ১-১০ হবে।");
+  const gt=parseInt(v.gen_threads,10); if(isNaN(gt)||gt<1||gt>4) errs.push("GEN_THREADS ১-৪ হবে।");
+  if(v.name_prefix.includes('"')||v.name_prefix.length>20) errs.push("Name prefix ঠিক না।");
+  if(v.password_prefix.includes('"')||v.password_prefix.length>20) errs.push("Password prefix ঠিক না।");
+  return {v, errs};
+}
+function applyAll(text, v){
+  const changed=[];
+  const rep=(re, repl, label)=>{ if(!re.test(text)) throw new Error(label+" — প্যাটার্ন পাওয়া যায়নি, ফাইলটা কি আসল main.py?"); const nt=text.replace(re, repl); if(nt!==text){changed.push(label); text=nt;} };
+  rep(/os\.environ\.get\("FF_BOT_REGION", "[A-Z]+"\)/, 'os.environ.get("FF_BOT_REGION", "'+v.region+'")', "region");
+  rep(/^target_clan_id = \d+/m, 'target_clan_id = '+parseInt(v.clan_id,10), "clan_id");
+  rep(/^bio_text = ".*"/m, 'bio_text = "'+v.bio+'"', "bio");
+  rep(/^default_emote_id = \d+/m, 'default_emote_id = '+parseInt(v.emote_id,10), "emote_id");
+  const s=text.indexOf("async def choose_head_pic"); const e=text.indexOf("async def select_preset_loadout", s);
+  if(s<0) throw new Error("head_pic — choose_head_pic পাওয়া যায়নি");
+  const seg=text.slice(s, e); if(!/1: \d+/.test(seg)) throw new Error("head_pic — প্যাটার্ন পাওয়া যায়নি");
+  const seg2=seg.replace(/1: \d+/, '1: '+parseInt(v.head_pic_id,10));
+  if(seg2!==seg) changed.push("head_pic_id");
+  text=text.slice(0,s)+seg2+text.slice(e);
+  rep(/^GEN_COUNT\s+= \d+/m, 'GEN_COUNT   = '+parseInt(v.gen_count,10), "gen_count");
+  rep(/^GEN_THREADS = \d+/m, 'GEN_THREADS = '+parseInt(v.gen_threads,10), "gen_threads");
+  rep(/(def generate_name\(\):[\s\S]*?return ")[^"]+(" \+ korean_letters)/, '$1'+v.name_prefix+'$2', "name_prefix");
+  rep(/(def generate_password\(\): return f")[^"]+(\{random)/, '$1'+v.password_prefix+'$2', "password_prefix");
+  rep(/^accept_all_team_invite = \w+/m, 'accept_all_team_invite = '+(v.accept_all_invite?'True':'False'), "accept_all_invite");
+  rep(/^auto_accept_friend = \w+/m, 'auto_accept_friend = '+(v.auto_accept_friend?'True':'False'), "auto_accept_friend");
+  return {text, changed};
+}
+$('dlBtn').onclick=()=>{
+  $('err').textContent=''; $('ok').textContent='';
+  if(!originalText){ $('err').textContent='আগে main.py ফাইলটা বেছে নাও — নাহলে কোন ফাইলে বদলাবো বুঝবো না।'; return; }
+  const {v, errs}=validate();
+  if(errs.length){ $('err').textContent=errs.join("\n"); return; }
+  try{
+    const {text, changed}=applyAll(originalText, v);
+    const blob=new Blob([text], {type:'text/plain'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='main.py'; a.click();
+    URL.revokeObjectURL(a.href);
+    $('ok').textContent='হয়ে গেছে — বদলেছে: '+changed.join(', ')+'\nবাকি সব লাইন আগের মতোই আছে। ফাইলটা Termux-এ main.py নামে বসিয়ে নিও।';
+  }catch(e){ $('err').textContent=e.message; }
+};
+$('dlJsonBtn').onclick=()=>{
+  const {v, errs}=validate();
+  if(errs.length){ $('err').textContent=errs.join("\n"); return; }
+  const blob=new Blob([JSON.stringify(v,null,2)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='settings.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
